@@ -1,144 +1,66 @@
-import { useSearchParams } from "react-router-dom";
+import { useState, useEffect } from "react";
 import ProductCard from "./ProductCard";
 
-const products = [
-  {
-    id: 1,
-    productName: "Apple Watch Series",
-    productImage: "apple.png",
-    productRating: "5.0",
-    productPrice: "599",
-    description: "Compact smartwatch with fitness tracking.",
-    category: "Electronics",
-    status: "In Stock",
-  },
-  {
-    id: 2,
-    productName: "Galaxy S21 Ultra 5G",
-    productImage: "s21.png",
-    productRating: "4.5",
-    productPrice: "119",
-    description: "Flagship smartphone with pro camera.",
-    category: "Electronics",
-    status: "Low Stock",
-  },
-  {
-    id: 3,
-    productName: "Sony Headphones",
-    productImage: "sony.png",
-    productRating: "4.8",
-    productPrice: "349",
-    description: "Over-ear noise-cancelling headphones.",
-    category: "Electronics",
-    status: "In Stock",
-  },
-  {
-    id: 4,
-    productName: "Dell XPS 13 Laptop",
-    productImage: "dell.png",
-    productRating: "4.6",
-    productPrice: "999",
-    description: "Lightweight ultrabook for professionals.",
-    category: "Electronics",
-    status: "Out of Stock",
-  },
-  {
-    id: 5,
-    productName: "Leather Jacket",
-    productImage: "sony.png",
-    productRating: "4.3",
-    productPrice: "199",
-    description: "Premium genuine leather jacket.",
-    category: "Clothing",
-    status: "In Stock",
-  },
-  {
-    id: 6,
-    productName: "Cotton T-Shirt",
-    productImage: "dell.png",
-    productRating: "4.1",
-    productPrice: "29",
-    description: "Soft 100% cotton t-shirt.",
-    category: "Clothing",
-    status: "In Stock",
-  },
-  {
-    id: 7,
-    productName: "Denim Jeans",
-    productImage: "s21.png",
-    productRating: "4.4",
-    productPrice: "79",
-    description: "Classic fit denim jeans.",
-    category: "Clothing",
-    status: "Low Stock",
-  },
-  {
-    id: 8,
-    productName: "Winter Jacket",
-    productImage: "apple.png",
-    productRating: "4.7",
-    productPrice: "149",
-    description: "Warm insulated winter jacket.",
-    category: "Clothing",
-    status: "Out of Stock",
-  },
-];
+const LIMIT = 10;
 
 export default function ProductsList() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const category = searchParams.get("category");
+  const [products, setProducts] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [skip, setSkip] = useState(0);
+  const [loading, setLoading] = useState(true);
 
-  const filtered = category
-    ? products.filter(
-        (p) => p.category.toLowerCase() === category.toLowerCase()
-      )
-    : products;
+  useEffect(() => {
+    setLoading(true);
+    fetch(`https://dummyjson.com/products?limit=${LIMIT}&skip=${skip}`)
+      .then((r) => r.json())
+      .then((data) => {
+        setProducts(data.products);
+        setTotal(data.total);
+        setLoading(false);
+      });
+  }, [skip]);
 
-  const heading = category
-    ? `Currently Browsing: ${category}`
-    : "All Products";
+  const totalPages = Math.ceil(total / LIMIT);
+  const page = Math.floor(skip / LIMIT) + 1;
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center pt-16">
+        <p className="text-gray-500 text-lg">Loading products...</p>
+      </div>
+    );
+  }
 
   return (
-    <div className="mx-auto max-w-2xl px-4 pt-24 pb-16 sm:px-6 sm:py-24 lg:max-w-7xl lg:px-8">
-      <div className="flex items-center gap-3 mb-6">
-        <button
-          onClick={() => setSearchParams({ category: "Electronics" })}
-          className="px-4 py-2 text-sm rounded-md bg-primary text-primary-foreground hover:opacity-90 transition"
-        >
-          Show Electronics
-        </button>
-        <button
-          onClick={() => setSearchParams({ category: "Clothing" })}
-          className="px-4 py-2 text-sm rounded-md bg-primary text-primary-foreground hover:opacity-90 transition"
-        >
-          Show Clothing
-        </button>
-        <button
-          onClick={() => setSearchParams({})}
-          className="px-4 py-2 text-sm rounded-md bg-secondary text-secondary-foreground hover:opacity-90 transition"
-        >
-          Clear Filters
-        </button>
+    <div className="max-w-6xl mx-auto px-4 pt-24 pb-16">
+      <h1 className="text-3xl font-bold text-gray-900 mb-8">Products</h1>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+        {products.map((p) => (
+          <ProductCard key={p.id} product={p} />
+        ))}
       </div>
 
-      <h1 className="text-2xl font-bold tracking-tight text-gray-900 mb-8">
-        {heading}
-      </h1>
-
-      <div className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 xl:gap-x-8">
-        {filtered.map((product) => (
-          <ProductCard
-            key={product.id}
-            id={product.id}
-            productName={product.productName}
-            productImage={product.productImage}
-            productRating={product.productRating}
-            productDescription={product.description}
-            productCategory={product.category}
-            productStatus={product.status}
-            productPrice={product.productPrice}
-          />
-        ))}
+      <div className="flex items-center justify-center gap-4 mt-12">
+        <button
+          onClick={() => setSkip((s) => Math.max(0, s - LIMIT))}
+          disabled={page === 1}
+          className="px-5 py-2 rounded-lg bg-gray-900 text-white text-sm font-medium hover:bg-gray-800 transition disabled:opacity-40 disabled:cursor-not-allowed"
+        >
+          Previous
+        </button>
+        <span className="text-sm text-gray-500">
+          Page {page} of {totalPages}
+        </span>
+        <button
+          onClick={() =>
+            setSkip((s) => (s + LIMIT < total ? s + LIMIT : s))
+          }
+          disabled={page === totalPages}
+          className="px-5 py-2 rounded-lg bg-gray-900 text-white text-sm font-medium hover:bg-gray-800 transition disabled:opacity-40 disabled:cursor-not-allowed"
+        >
+          Next
+        </button>
       </div>
     </div>
   );
